@@ -1,7 +1,7 @@
 import threading
 import time
 
-from dicts import BEACON_PROTOCOL, BEACON_TYPE, RSSI_THRESHOLD, FACTIONS, LOCATIONS, DROIDS
+from dicts import BEACON_PROTOCOL, BEACON_TYPE, FACTIONS, LOCATIONS, DROIDS
 
 # ----------------------------------------------------------------------
 # Droid Beacon (Low Level)
@@ -29,7 +29,7 @@ class DroidBeacon:
             except Exception:
                 pass
 
-    def activate_location(self, loc_id, name, cooldown_byte):
+    def activate_location(self, loc_id, name, cooldown_byte, rssi_byte):
         """Builds the byte payload for a Location beacon"""
         payload = (
             f"0x{BEACON_PROTOCOL['MFG_ID']:04X} "
@@ -37,7 +37,7 @@ class DroidBeacon:
             f"0x{BEACON_PROTOCOL['DATA_LEN']:02X} "
             f"0x{loc_id:02X} "
             f"0x{cooldown_byte:02X} "
-            f"0x{RSSI_THRESHOLD['MID']:02X} "
+            f"0x{rssi_byte:02X} "
             f"0x{BEACON_PROTOCOL['ACTIVE_FLAG']:02X} "
         )
         self._send_payload(name, payload)
@@ -84,8 +84,10 @@ class DroidBeacon:
                     if target_type == "location":
                         data = LOCATIONS.get(target_id)
                         if data:
-                            self.activate_location(target_id, data[1], data[2])
-                            wait_time = max(1.0, data[2] * 5)
+                            # target_id is the menu entry, not the location
+                            loc_id, name, cooldown, rssi = data
+                            self.activate_location(loc_id, name, cooldown, rssi)
+                            wait_time = max(1.0, cooldown * 5)
                     elif target_type == "droid":
                         f_data = DROIDS.get(faction, {})
                         d_data = f_data.get(target_id)

@@ -35,17 +35,19 @@ RSSI_THRESHOLD = {
 # - Droids will therefore have different reactions for some areas depending on their faction
 # - Third element in each tuple is cooldown timer, multiply by 5 to get cooldown in seconds
 # - Droids have a minimum cooldown of 60 seconds between location beacon reactions, 0xFF may be an override
+# - Fourth element is the signal strength a droid needs to react
 # - Locations mapped: https://galaxysedgetech.epizy.com
 LOCATIONS = {
-    1: (0x01, "Ronto Roasters", 0x02), # Also emits near other food vendors in the marketplace
-    2: (0x02, "Oil Baths", 0x02), # Also called the droid playground; the group of droids behind the depot
-    3: (0x03, "Resistance Base", 0x02),
-    4: (0x04, "Unknown", 0x02), # Droids react to this location, but it has not been discovered anywhere yet
-    5: (0x05, "Droid Depot", 0x02), # Also emits in front of the marketplace
-    6: (0x06, "Den of Antiquities", 0x02),
-    7: (0x07, "First Order Base", 0x02),
-    8: (0x05, "Oga's Droid Detector", 0xFF),
-    9: (0x07, "First Order Alert", 0xFF)
+    1: (0x01, "Ronto Roasters", 0x02, RSSI_THRESHOLD["MID"]), # Also emits near other food vendors in the marketplace
+    2: (0x02, "Oil Baths", 0x02, RSSI_THRESHOLD["MID"]), # Also called the droid playground; the group of droids behind the depot
+    3: (0x03, "Resistance Base", 0x02, RSSI_THRESHOLD["MID"]),
+    4: (0x04, "Unknown", 0x02, RSSI_THRESHOLD["MID"]), # Droids react to this location, but it has not been discovered anywhere yet
+    5: (0x05, "Oga's Cantina", 0x02, RSSI_THRESHOLD["MID"]), # Only seen at Oga's entrance and a few other spots; may be an alarm
+    6: (0x06, "Den of Antiquities", 0x02, RSSI_THRESHOLD["MID"]),
+    7: (0x07, "First Order Base", 0x02, RSSI_THRESHOLD["MID"]),
+    8: (0x05, "Oga's Droid Detector", 0xFF, RSSI_THRESHOLD["MID"]),
+    9: (0x07, "First Order Alert", 0xFF, RSSI_THRESHOLD["MID"]),
+    10: (0x03, "Droid Depot", 0x18, RSSI_THRESHOLD["NEAR"]), # Disneyland's; it uses the Resistance group
 }
 
 # DROID PERSONALITIES
