@@ -17,10 +17,11 @@ In scanning mode, the script finds all bluetooth devices with the name `DROID` a
 In beacons mode, the bluetooth device will advertise a location of your choosing or pretend to be another droid. The file `dicts.py` stores data for all beacon types and has comments explaining how droids work in response.
 
 ### Connections
-You can connect to droids either from the scan menu or from the connection menu, which is populated with saved droids. After pairing with a droid, you can explore commands like audio playback and scripts.
+You can connect to droids either from the scan menu or from the connection menu, which is populated with saved droids. After connecting to a droid, you can explore commands like audio playback and scripts.
 
 ## Planned Features
-[ ] Prettify UI with Aurebesh font decorations and theme options (change color schemes)  
+[ ] Prettify UI with Aurebesh font decorations  
+[x] Theme options (change color schemes)  
 [x] Remotely drive your droid  
 [x] Use an on-screen keyboard to type in names for favorite droids  
 

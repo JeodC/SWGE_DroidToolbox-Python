@@ -322,7 +322,7 @@ class ConnectionManager:
         asyncio.run_coroutine_threadsafe(self.conn._write(packet), self.conn.loop)
 
     def remote_sound_random(self):
-        """Play a random sound clip (Groups 1–7, Clips 1–7)"""
+        """Play a random clip from groups 2-4"""
         if not self.is_connected:
             return
 

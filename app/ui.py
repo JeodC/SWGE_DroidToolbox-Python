@@ -136,7 +136,7 @@ class UserInterface:
     # ------------------------------------------------------------------
     def _create_window(self):
         window = sdl2.SDL_CreateWindow(
-            b"Pharos",
+            b"Droid Toolbox",
             sdl2.SDL_WINDOWPOS_UNDEFINED,
             sdl2.SDL_WINDOWPOS_UNDEFINED,
             0, 0,

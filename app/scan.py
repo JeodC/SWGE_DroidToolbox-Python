@@ -80,7 +80,7 @@ class ScanManager:
         threading.Thread(target=self._scan_thread, args=(duration,), daemon=True).start()
 
     def stop_scan(self):
-        """Signals the Bluetooth controller to cease discovery and updates state"""
+        """Marks the scan as stopped"""
         self.scanning = False
 
     def _scan_thread(self, duration):
@@ -143,6 +143,6 @@ class ScanManager:
             return self.scan_results.copy()
 
     def clear_results(self):
-        """Resets the result list and error tracking for a new scan session"""
+        """Resets the result list for a new scan session"""
         with self._lock:
             self.scan_results = []
