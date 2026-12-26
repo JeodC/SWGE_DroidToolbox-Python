@@ -211,6 +211,47 @@ AUDIO_CLIPS = {
 # SPOOK-E (1, 1, 5, 3, 5, 5, 4) and R2-H15 (1, 1, 4, 6, 4, 5, 6) both advertise chip 0x01 as Resistance
 AUDIO_CLIPS_RESISTANCE_01 = (1, 1, 5, 6, 5, 5, 6, 0, 0, 0, 0, 0)
 
+# PRE-PROGRAMMED SCRIPTS
+# - Stored in the droid's firmware, the same on every droid
+# - 0x01-0x08 are for R-Series and 0x09-0x10 for BB-Series; R-Series droids spin in place on the BB ones
+# - 0x13 leaves the motors running until the droid is power cycled
+SCRIPTS = {
+    "R-Series": [*range(0x01, 0x09), 0x11, 0x12],
+    "BB-Series": [*range(0x09, 0x11), 0x11, 0x12],
+}
+
+# SCRIPT NAMES
+# - Each script moves the head and plays a clip from the audio group it's named for
+# - Decoded from the firmware dump in the spreadsheet
+# - The spreadsheet's script-to-group table disagrees with the dump, which matches the activation scripts
+# - Resistance and First Order droids remap beacon groups and may remap these; only Scoundrel was checked
+SCRIPT_NAMES = {
+    # R-Series
+    0x01: "Droid Detector",
+    0x02: "Unknown",
+    0x03: "Resistance",
+    0x04: "Marketplace",
+    0x05: "Droid Depot",
+    0x06: "First Order",
+    0x07: "Dok-Ondar's",
+    0x08: "Activation",  # sweeps the head for 13 seconds first
+    # BB-Series
+    0x09: "Droid Detector",
+    0x0A: "Unknown",
+    0x0B: "Resistance",
+    0x0C: "Marketplace",
+    0x0D: "Droid Depot",
+    0x0E: "First Order",
+    0x0F: "Dok-Ondar's",
+    0x10: "Activation",  # sweeps the head for 14 seconds first
+    # Both
+    0x11: "Activation noise",
+    0x12: "Activation noise, 2 s delay",
+}
+
+# C1-10P, D-O, BD-1 and A-LT aren't R or BB bodies; which scripts suit them isn't known
+OTHER_BODY_CHIPS = {0x0B, 0x0C, 0x0E, 0x0F}
+
 # UI STRINGS
 # - These will eventually be loaded from language json files
 # - Easy translation
@@ -268,7 +309,7 @@ UI_STRINGS = {
     "AUDIO_FOOTER2": "Select an audio clip",
     
     "SCRIPTS_HEADER": "--- SCRIPT CONTROL ---",
-    "SCRIPTS_FOOTER": "Select a script number (1 - 18)",
+    "SCRIPTS_FOOTER": "Select a script",
     
     "REMOTE_HEADER": "--- REMOTE CONTROL ---",
     "REMOTE_FOOTER": "",

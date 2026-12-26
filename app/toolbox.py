@@ -33,6 +33,9 @@ from dicts import (
     COMMANDS,
     CONTROLLER_PROFILES,
     AUDIO_GROUPS,
+    SCRIPTS,
+    SCRIPT_NAMES,
+    OTHER_BODY_CHIPS,
     UI_STRINGS,
     UI_BUTTONS,
     UI_THEMES
@@ -648,20 +651,29 @@ class DroidToolbox:
     # ----------------------------------------------------------------------
     # Script Menu
     # ----------------------------------------------------------------------
+    def _scripts(self):
+        """Script IDs for the droid's body, or all of them if the body is unknown"""
+        chip = self.conn_mgr.chip_id
+        if chip is None or chip in OTHER_BODY_CHIPS:
+            return list(range(0x01, 0x13))
+        profile = self.options_mgr.get_controller_profile(self.conn_mgr.active_mac)
+        return SCRIPTS["BB-Series" if chip == 0x02 or profile.startswith("BB") else "R-Series"]
+
     def _render_script_menu(self):
         self.ui.draw_header(UI_STRINGS["SCRIPTS_HEADER"])
-        items = [f"Script {i + 1}" for i in range(18)]
-        
+        items = [f"Script {script}: {SCRIPT_NAMES[script]}" for script in self._scripts()]
+
         self._render_menu_list(items, self.script_idx)
         self.ui.draw_status_footer(UI_STRINGS["SCRIPTS_FOOTER"])
         self._set_buttons("SELECT", "BACK")
         self.ui.draw_buttons()
 
     def _update_script_menu(self):
-        self.script_idx = self.input.ui_handle_navigation(self.script_idx, 1, 18)
+        scripts = self._scripts()
+        self.script_idx = self.input.ui_handle_navigation(self.script_idx, 1, len(scripts))
         if self.input.ui_key("B"): self.submenu = None
         elif self.input.ui_key("A"):
-            self.conn_mgr.run_action(f"Script {self.script_idx + 1}", "Scripts")
+            self.conn_mgr.run_action(f"Script {scripts[self.script_idx]}", "Scripts")
 
     # ----------------------------------------------------------------------
     # Remote Menu

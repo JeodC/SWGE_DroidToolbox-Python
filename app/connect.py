@@ -152,6 +152,11 @@ class ConnectionManager:
         """None if the droid's chip is unknown"""
         return self.conn.audio_clips
 
+    @property
+    def chip_id(self):
+        """None if the droid's advertisement wasn't seen"""
+        return self.conn.chip_id
+
     def connect_droid(self, mac, name):
         """Initiates a background thread to handle the asynchronous Bleak connection process"""
         if self.is_connecting:
