@@ -6,6 +6,7 @@ ui.py - The User Interface
 import collections
 import ctypes
 import functools
+import math
 import os
 import sys
 import time
@@ -120,10 +121,11 @@ class UserInterface:
         self._text_cache = collections.OrderedDict()
         
         # Animated spinner
-        self.spinner = cycle(["|", "/", "-", "\\"])
+        self.spinner = cycle([90, 45, 0, 135])  # degrees; the font doesn't have | or \
         self.spinner_speed = 0.12
         self.last_spinner = 0.0
-        self.spinner_frame = "|"
+        self.spinner_angle = 90
+        self.spinner_visible = False
         
         # Finalize init
         self.draw_clear()
@@ -157,6 +159,7 @@ class UserInterface:
     # Frame management
     # ------------------------------------------------------------------
     def draw_start(self):
+        self.spinner_visible = False
         sdl2.SDL_SetRenderTarget(self.renderer, self.screen_texture)
         sdl2.SDL_SetRenderDrawColor(self.renderer, 0, 0, 0, 255)
         sdl2.SDL_RenderClear(self.renderer)
@@ -316,11 +319,19 @@ class UserInterface:
     # UI Components
     # ------------------------------------------------------------------
     def spin(self):
-        """ Animates the spinner in draw_status_footer """
+        """ Shows and animates the spinner in draw_status_footer this frame """
+        self.spinner_visible = True
         now = time.time()
         if now - self.last_spinner >= self.spinner_speed:
             self.last_spinner = now
-            self.spinner_frame = next(self.spinner)
+            self.spinner_angle = next(self.spinner)
+
+    def _draw_spinner(self, cx: int, cy: int, color: sdl2.SDL_Color):
+        dx = round(5 * math.cos(math.radians(self.spinner_angle)))
+        dy = round(5 * math.sin(math.radians(self.spinner_angle)))
+        sdl2.SDL_SetRenderDrawColor(self.renderer, color.r, color.g, color.b, color.a)
+        for ox, oy in ((0, 0), (1, 0), (0, 1)):  # 2 px thick at any angle
+            sdl2.SDL_RenderDrawLine(self.renderer, cx - dx + ox, cy + dy + oy, cx + dx + ox, cy - dy + oy)
 
     def row_list(self, text: str, pos: Tuple[float, float], width: int, height: int,
         selected: bool = False, fill: Optional[sdl2.SDL_Color] = None,
@@ -425,6 +436,8 @@ class UserInterface:
         y = self.screen_height - FOOTER_HEIGHT
         self.draw_rectangle((0, y, self.screen_width, FOOTER_HEIGHT), fill=self.c_footer_bg)
         self.draw_text((10, y + 3), text_line_1, color)
+        if self.spinner_visible:
+            self._draw_spinner(10 + self.get_text_width(text_line_1) + 12, y + FOOTER_HEIGHT // 2, color)
         if text_line_2:
             self.draw_text((10, y + 3 + FONT_SIZE), text_line_2, color)
 

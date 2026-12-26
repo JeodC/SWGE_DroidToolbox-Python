@@ -237,14 +237,12 @@ class DroidToolbox:
             if elapsed < self.PROGRESS_STICKY_SECONDS:
                 if self.conn_mgr.is_connecting:
                     self.ui.spin()
-                    return f"{self.last_progress_msg} {self.ui.spinner_frame}"
                 return self.last_progress_msg
             else:
                 self.last_progress_msg = None
 
         if self.scan_mgr.scanning:
             self.ui.spin()
-            return f"{default_msg} {self.ui.spinner_frame}"
 
         return default_msg
 
