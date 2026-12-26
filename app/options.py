@@ -104,6 +104,13 @@ class OptionsManager:
             self.favorites.pop(mac, None)
             self._write_settings()
 
+    def rename_favorite(self, mac, nickname):
+        mac = mac.upper()
+        with self._lock:
+            if mac in self.favorites:
+                self.favorites[mac]["nickname"] = nickname
+                self._write_settings()
+
     def get_favorites_dict(self):
         """Return the favorites as a dict (MAC → data)."""
         with self._lock:

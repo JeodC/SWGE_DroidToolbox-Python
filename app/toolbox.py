@@ -18,6 +18,7 @@ import sdl2.ext
 # ----------------------------------------------------------------------
 from bluetoothctl import BluetoothCtl
 from input import Input
+from keyboard import Keyboard
 from scan import ScanManager
 from beacon import BeaconManager
 from connect import ConnectionManager
@@ -72,7 +73,8 @@ class DroidToolbox:
             "connected": (self._render_connected, self._update_connected),
             "audio": (self._render_audio_menu, self._update_audio_menu),
             "script": (self._render_script_menu, self._update_script_menu),
-            "remote": (self._render_remote_menu, self._update_remote_menu)
+            "remote": (self._render_remote_menu, self._update_remote_menu),
+            "keyboard": (self._render_keyboard, self._update_keyboard)
         }
 
         # Indexes
@@ -91,6 +93,8 @@ class DroidToolbox:
         self.audio_group_selected = None
         self.current_view = "main"
         self.submenu = None
+        self.keyboard = None
+        self._rename_mac = None
         self.running = True
 
         self.last_progress_msg = None
@@ -515,7 +519,7 @@ class DroidToolbox:
         self.ui.draw_status_footer(status)
 
         # Buttons
-        self._set_buttons("SELECT", "DELETE", "BACK")
+        self._set_buttons("SELECT", "RENAME", "DELETE", "BACK")
         self.ui.draw_buttons()
         self._connect_items_cache = fav_items
         self._connect_select_callback = on_select
@@ -536,6 +540,13 @@ class DroidToolbox:
         self.connect_idx = self.input.ui_handle_navigation(self.connect_idx, 1, len(fav_items))
         mac, data = fav_items[self.connect_idx]
 
+        # Rename favorite
+        if self.input.ui_key("Y"):
+            self._rename_mac = mac
+            self.keyboard = Keyboard(self.ui, data.get("nickname") or "")
+            self.current_view = "keyboard"
+            return
+
         # Delete favorite
         if self.input.ui_key("X"):
             self.options_mgr.delete_favorite(mac)
@@ -552,6 +563,27 @@ class DroidToolbox:
                 args=(mac, name),
                 daemon=True
             ).start()
+
+    # ----------------------------------------------------------------------
+    # Keyboard (Rename a Favorite)
+    # ----------------------------------------------------------------------
+    def _render_keyboard(self):
+        self.ui.draw_header(UI_STRINGS["RENAME_HEADER"])
+        self.keyboard.draw()
+        self.ui.draw_status_footer(UI_STRINGS["RENAME_FOOTER"])
+        self._set_buttons("TYPE", "ERASE", "SPACE")
+        self.ui.draw_buttons()
+
+    def _update_keyboard(self):
+        result = self.keyboard.update(self.input)
+        name = self.keyboard.text.strip()
+        if result == "done" and name:
+            self.options_mgr.rename_favorite(self._rename_mac, name)
+            self.scan_mgr.favorites = self.options_mgr.get_favorites_dict()
+            self._show_progress(UI_STRINGS["FAVORITES_RENAMED"])
+        if result:
+            self.keyboard = None
+            self.current_view = "connect"
 
     # ----------------------------------------------------------------------
     # Connected Menu (Connected to Droid)

@@ -286,6 +286,12 @@ UI_STRINGS = {
     "FAVORITES_PROMPT": "Select a Favorite",
     "FAVORITES_DELCONF": "Removed from Favorites",
     "FAVORITES_SAVED": "Added to Favorites",
+    "FAVORITES_RENAMED": "Favorite renamed",
+    "RENAME_HEADER": "--- RENAME DROID ---",
+    "RENAME_FOOTER": "Press Start to save",
+    "KEYBOARD_SPACE": "Space",
+    "KEYBOARD_CANCEL": "Cancel",
+    "KEYBOARD_DONE": "Done (Start)",
     
     "BEACON_HEADER_MAIN": "--- DROID BEACON CONTROL ---",
     "BEACON_HEADER_LOCATIONS": "--- LOCATION BEACONS ---",
@@ -327,6 +333,10 @@ UI_BUTTONS = {
     "SCAN":   {"label": "Scan",         "btn": "X",  "color_ref": "x"},
     "SOUND":  {"label": "Play sound",   "btn": "A",  "color_ref": "a"},
     "ACC":    {"label": "Accessory",    "btn": "Y",  "color_ref": "y"},
+    "RENAME": {"label": "Rename",       "btn": "Y",  "color_ref": "y"},
+    "TYPE":   {"label": "Type",         "btn": "A",  "color_ref": "a"},
+    "ERASE":  {"label": "Delete",       "btn": "B",  "color_ref": "b"},
+    "SPACE":  {"label": "Space",        "btn": "Y",  "color_ref": "y"},
 }
 
 # COLOR THEMES
