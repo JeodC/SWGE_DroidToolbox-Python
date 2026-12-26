@@ -56,6 +56,7 @@ class DroidToolbox:
         self.beacon_mgr = BeaconManager(self.bt)
         self.conn_mgr = ConnectionManager()
         self.remote = RemoteControl(self.conn_mgr)
+        self.conn_mgr.remote_control = self.remote
         self.active_profile = None
 
         # Menu Map

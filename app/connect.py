@@ -133,6 +133,7 @@ class DroidConnection:
 class ConnectionManager:
     def __init__(self):
         self.conn = DroidConnection()
+        self.remote_control = None
         self.audio_in_progress = False
         
         # New State Tracking
