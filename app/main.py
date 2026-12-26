@@ -26,6 +26,7 @@ import sdl2
 # Global log file descriptor
 _log_fd = None
 
+
 # ----------------------------------------------------------------------
 # Logging setup
 # ----------------------------------------------------------------------
@@ -48,6 +49,7 @@ def initialize_logging() -> None:
         print(f"Failed to open log file {log_file}: {e}", file=sys.__stdout__)
         _log_fd = sys.__stdout__
 
+
 # ----------------------------------------------------------------------
 # Cleanup helper
 # ----------------------------------------------------------------------
@@ -68,6 +70,7 @@ def cleanup(toolbox, exit_code: int) -> None:
     sdl2.SDL_Quit()
     sys.exit(exit_code)
 
+
 # ----------------------------------------------------------------------
 # Main entry point
 # ----------------------------------------------------------------------
@@ -75,7 +78,7 @@ def main() -> None:
     from toolbox import DroidToolbox
 
     initialize_logging()
-    
+
     # Log environment context
     mode = "Frozen (PyInstaller)" if hasattr(sys, "_MEIPASS") else "Source/Dev"
     print(f"--- Droid Toolbox Starting ---")
@@ -87,7 +90,7 @@ def main() -> None:
     if sdl2.SDL_Init(sdl2.SDL_INIT_VIDEO | sdl2.SDL_INIT_GAMECONTROLLER) < 0:
         print(f"SDL2 init failed: {sdl2.SDL_GetError()}")
         sys.exit(1)
-        
+
     toolbox = None
     try:
         toolbox = DroidToolbox()
@@ -105,6 +108,7 @@ def main() -> None:
         cleanup(toolbox, 0)
     except Exception as e:
         import traceback
+
         print("--- CRASH REPORT ---")
         traceback.print_exc()
         cleanup(toolbox, 1)

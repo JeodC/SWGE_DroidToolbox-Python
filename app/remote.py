@@ -9,6 +9,7 @@ DEADZONE = 0.15
 BB_DRIVE_LIMIT = 0.8
 BB_TURN_LIMIT = 0.35
 
+
 class RemoteControl:
     def __init__(self, conn_mgr):
         self.conn_mgr = conn_mgr
@@ -18,10 +19,10 @@ class RemoteControl:
         self.conn_mgr.remote_throttle_left(0.0)
         self.conn_mgr.remote_throttle_right(0.0)
         self.conn_mgr.remote_head(0.0)
-        
+
         self.conn_mgr.bb_drive(0x00, 0x00)
         self.conn_mgr.bb_rotate(0x00, 0x00)
-        
+
         self.state = {}
 
     def process(self, profile_name, input_mgr):
@@ -32,7 +33,7 @@ class RemoteControl:
         intents = {}
         for intent_key, config in profile.items():
             btn_mapping = config.get("btn")
-            
+
             if intent_key in ["THROTTLE", "STEER", "HEAD", "THROTTLE_L", "THROTTLE_R"]:
                 if btn_mapping == "R2/L2":
                     val = input_mgr.get_axis_float("R2") - input_mgr.get_axis_float("L2")
@@ -40,7 +41,7 @@ class RemoteControl:
                     val = input_mgr.get_axis_float(btn_mapping)
                     if btn_mapping in ["DY", "RY"]:
                         val = -val
-                
+
                 intents[intent_key] = self._dz(val)
 
             elif btn_mapping in ["A", "B", "X", "Y", "R1", "L1"]:
@@ -61,7 +62,7 @@ class RemoteControl:
             t = intents.get("THROTTLE", 0.0)
             s = intents.get("STEER", 0.0)
             h = intents.get("HEAD", 0.0)
-            
+
             tl = intents.get("THROTTLE_L")
             tr = intents.get("THROTTLE_R")
 
@@ -75,7 +76,7 @@ class RemoteControl:
             self._update_motor("LEFT", left_speed)
             self._update_motor("RIGHT", right_speed)
             self._update_motor("HEAD", h)
-            
+
         elif profile_name.startswith("BB-"):
             drive = intents.get("THROTTLE", 0.0)
             head = intents.get("HEAD", 0.0)
@@ -113,11 +114,11 @@ class RemoteControl:
 
     def _dz(self, v):
         return 0.0 if abs(v) < DEADZONE else v
-        
+
     def _update_motor(self, key, speed):
         last_spd = self.state.get(f"LAST_{key}", 0.0)
         safe_speed = max(-1.0, min(1.0, speed))
-        
+
         should_update = (abs(safe_speed - last_spd) > 0.05) or (safe_speed == 0.0 and last_spd != 0.0)
 
         if should_update:

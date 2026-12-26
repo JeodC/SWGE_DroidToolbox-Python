@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 
 import sdl2
 
+
 # ----------------------------------------------------------------------
 # Input class
 # ----------------------------------------------------------------------
@@ -147,27 +148,27 @@ class Input:
         """Returns raw analog value (-32768 to 32767) for precise steering."""
         with self._input_lock:
             return self._axis_values.get(axis_name, 0)
-            
+
     def update_smoothing(self) -> None:
         with self._input_lock:
             for trigger in ["L2", "R2"]:
                 raw = self._axis_values.get(trigger, 0)
-                
+
                 lower_dz, upper_dz = 2000, 31000
-                if raw < lower_dz: 
+                if raw < lower_dz:
                     target = 0.0
-                elif raw > upper_dz: 
+                elif raw > upper_dz:
                     target = 1.0
-                else: 
+                else:
                     target = (raw - lower_dz) / (upper_dz - lower_dz)
-                
+
                 self._trigger_smooth[trigger] += (target - self._trigger_smooth[trigger]) * self._smoothing_factor
 
     def get_axis_float(self, axis_name: str) -> float:
         with self._input_lock:
             if axis_name in ["L2", "R2"]:
                 return self._trigger_smooth.get(axis_name, 0.0)
-            
+
             return self._axis_values.get(axis_name, 0) / 32767.0
 
     # --- SYSTEM METHODS ---

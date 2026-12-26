@@ -9,19 +9,18 @@ import threading
 import json
 from dicts import CONTROLLER_PROFILES
 
+
 def resource_path(*parts):
     """Return an absolute path to a resource"""
     if hasattr(sys, "_MEIPASS"):
-        base = os.path.join(
-            os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")),
-            "droid_toolbox"
-        )
+        base = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "droid_toolbox")
     else:
         # Dev mode: resources are relative to source folder
         base = os.path.dirname(os.path.abspath(__file__))
 
     os.makedirs(base, exist_ok=True)
     return os.path.join(base, *parts)
+
 
 class OptionsManager:
     def __init__(self, ui, settings_path=None):
@@ -31,10 +30,7 @@ class OptionsManager:
 
         # Default structure
         self.favorites = {}
-        self.options_data = {
-            "selected_theme": "DEFAULT",
-            "controller_profiles": {}
-        }
+        self.options_data = {"selected_theme": "DEFAULT", "controller_profiles": {}}
 
         self._load_settings()
 
@@ -93,7 +89,7 @@ class OptionsManager:
             self.favorites[mac] = {
                 "nickname": nickname,
                 "personality": personality,
-                "controller_profile": controller_profile_name
+                "controller_profile": controller_profile_name,
             }
             self._write_settings()
             print(f"[OPTIONS] Saving favorite: {nickname} ({mac}) | Profile: {controller_profile_name}")
@@ -120,7 +116,7 @@ class OptionsManager:
         """Return favorites as a list of (mac, data) tuples for menus."""
         with self._lock:
             return list(self.favorites.items())
-            
+
     def has_favorite(self, mac):
         """Check if a droid MAC is in the favorites list."""
         mac = mac.upper()

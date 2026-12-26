@@ -3,6 +3,7 @@ import time
 
 from dicts import BEACON_PROTOCOL, BEACON_TYPE, FACTIONS, LOCATIONS, DROIDS
 
+
 # ----------------------------------------------------------------------
 # Droid Beacon (Low Level)
 # ----------------------------------------------------------------------
@@ -19,7 +20,7 @@ class DroidBeacon:
         """Formats the hex string into raw manufacturer data and triggers the BT broadcast"""
         raw = payload.replace("0x", "").replace(" ", "").replace(",", "")
         mfg_id = f"0x{raw[:4]}"
-        mfg_data = " ".join(f"0x{raw[i:i+2]}" for i in range(4, len(raw), 2))
+        mfg_data = " ".join(f"0x{raw[i : i + 2]}" for i in range(4, len(raw), 2))
 
         with self._lock:
             try:
@@ -67,7 +68,7 @@ class DroidBeacon:
                 pass
             self.current_active = "None"
             self.debug_payload = ""
-        
+
     def start_loop(self, target_type, target_id, faction=None, **kwargs):
         """Creates a background loop that periodically refreshes the beacon broadcast"""
         if self.thread and self.thread.is_alive():
@@ -80,7 +81,7 @@ class DroidBeacon:
             while not self.stop_event.is_set():
                 try:
                     wait_time = 1.5
-                    
+
                     if target_type == "location":
                         data = LOCATIONS.get(target_id)
                         if data:
@@ -94,7 +95,7 @@ class DroidBeacon:
                         if d_data:
                             self.activate_droid(d_data["id"], d_data["name"], faction)
                             wait_time = 2.0
-                    
+
                     end_sleep = time.time() + wait_time
                     while time.time() < end_sleep and not self.stop_event.is_set():
                         time.sleep(0.1)
@@ -103,6 +104,7 @@ class DroidBeacon:
 
         self.thread = threading.Thread(target=loop, daemon=True)
         self.thread.start()
+
 
 # ----------------------------------------------------------------------
 # Beacon Manager (High Level)
@@ -125,10 +127,7 @@ class BeaconManager:
         """Manages the lifecycle of the BeaconLoopThread for non-blocking execution"""
         self.stop()
         self.thread = threading.Thread(
-            target=self.droid_beacon.start_loop,
-            kwargs=kwargs,
-            name="BeaconLoopThread",
-            daemon=True
+            target=self.droid_beacon.start_loop, kwargs=kwargs, name="BeaconLoopThread", daemon=True
         )
         self.thread.start()
 

@@ -6,6 +6,7 @@ keyboard.py - On-screen keyboard for naming droids
 from dicts import UI_STRINGS
 from ui import FONT_SIZE
 
+
 class Keyboard:
     # The font draws lower case as capitals, doesn't have _ ! # | * < > [ ], and its & and ? look like 3 and 7
     ROWS = ("1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM", "()-.,:'/+\"")

@@ -12,6 +12,7 @@ import threading
 from bluetoothctl import CMD_TIMEOUT
 from dicts import FACTIONS, DROIDS, UI_STRINGS
 
+
 # ----------------------------------------------------------------------
 # DroidScanner (Low Level)
 # ----------------------------------------------------------------------
@@ -29,18 +30,18 @@ class DroidScanner:
             else:
                 parts = info_text.split("ManufacturerData Value:")[1]
 
-            parts = re.split(r'AdvertisingFlags|RSSI|TxPower|ServiceData', parts)[0]
-            clean_hex = "".join(re.findall(r'[0-9a-fA-F]+', parts)).lower()
+            parts = re.split(r"AdvertisingFlags|RSSI|TxPower|ServiceData", parts)[0]
+            clean_hex = "".join(re.findall(r"[0-9a-fA-F]+", parts)).lower()
 
             if "0304" in clean_hex:
                 start = clean_hex.find("0304")
-                payload = clean_hex[start:start+12]
+                payload = clean_hex[start : start + 12]
 
                 if len(payload) >= 12:
                     raw_aff_byte = int(payload[8:10], 16)
                     raw_pers_val = int(payload[10:12], 16)
                     derived_aff_id = (raw_aff_byte - 0x80) // 2
-                    
+
                     target_f_key = None
                     for f_key, f_val in FACTIONS.items():
                         if f_val == derived_aff_id:
@@ -56,6 +57,7 @@ class DroidScanner:
             return None
         except Exception:
             return None
+
 
 # ----------------------------------------------------------------------
 # Scan Manager (High Level)
@@ -95,19 +97,19 @@ class ScanManager:
 
             raw_devs = self.bt.run("devices")
             found_macs = [l.split()[1] for l in raw_devs.splitlines() if "DROID" in l.upper()]
-            
+
             current_favorites = self.favorites or {}
             temp_results = []
 
             for mac in found_macs:
                 mac = mac.upper()
-                
+
                 # Instead of restarting scan on, just get the info
                 # If the data is missing, the previous scan duration was likely too short
                 info_text = self.bt.run("info", mac)
-                
+
                 identity = self.scanner._parse_personality(info_text)
-                
+
                 fav_entry = current_favorites.get(mac)
                 nickname = None
                 profile = "R-Arcade"
@@ -118,13 +120,15 @@ class ScanManager:
                 else:
                     if identity and "BB-Series" in identity:
                         profile = "BB-Arcade"
-                
-                temp_results.append({
-                    "mac": mac,
-                    "nickname": nickname,
-                    "identity": identity if identity else "Droid Found",
-                    "controller_profile": profile
-                })
+
+                temp_results.append(
+                    {
+                        "mac": mac,
+                        "nickname": nickname,
+                        "identity": identity if identity else "Droid Found",
+                        "controller_profile": profile,
+                    }
+                )
 
             with self._lock:
                 self.scan_results = temp_results

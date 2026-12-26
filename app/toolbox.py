@@ -39,8 +39,9 @@ from dicts import (
     OTHER_BODY_CHIPS,
     UI_STRINGS,
     UI_BUTTONS,
-    UI_THEMES
+    UI_THEMES,
 )
+
 
 # ----------------------------------------------------------------------
 # DroidToolbox class
@@ -55,7 +56,10 @@ class DroidToolbox:
         # Managers
         self.options_mgr = OptionsManager(self.ui)
         self.scan_mgr = ScanManager(
-            self.bt, lock=self._lock, favorites=self.options_mgr.get_favorites_dict(), progress_callback=self._show_progress
+            self.bt,
+            lock=self._lock,
+            favorites=self.options_mgr.get_favorites_dict(),
+            progress_callback=self._show_progress,
         )
         self.beacon_mgr = BeaconManager(self.bt)
         self.conn_mgr = ConnectionManager()
@@ -74,7 +78,7 @@ class DroidToolbox:
             "audio": (self._render_audio_menu, self._update_audio_menu),
             "script": (self._render_script_menu, self._update_script_menu),
             "remote": (self._render_remote_menu, self._update_remote_menu),
-            "keyboard": (self._render_keyboard, self._update_keyboard)
+            "keyboard": (self._render_keyboard, self._update_keyboard),
         }
 
         # Indexes
@@ -87,7 +91,7 @@ class DroidToolbox:
         self.audio_group_idx = 0
         self.audio_clip_idx = 0
         self.script_idx = 0
-        
+
         self.beacon_selection = []
         self.options_selection = []
         self.audio_group_selected = None
@@ -111,23 +115,21 @@ class DroidToolbox:
     # ----------------------------------------------------------------------
     def _set_buttons(self, *btn_keys):
         self.ui.buttons_config = []
-        
+
         color_map = {
             "a": self.ui.c_btn_a,
             "b": self.ui.c_btn_b,
             "x": self.ui.c_btn_x,
             "y": self.ui.c_btn_y,
-            "s": self.ui.c_btn_s
+            "s": self.ui.c_btn_s,
         }
 
         for key in btn_keys:
             cfg = UI_BUTTONS.get(key)
             if cfg:
-                self.ui.buttons_config.append({
-                    "key": cfg["btn"],
-                    "label": cfg["label"],
-                    "color": color_map.get(cfg["color_ref"], self.ui.c_text)
-                })
+                self.ui.buttons_config.append(
+                    {"key": cfg["btn"], "label": cfg["label"], "color": color_map.get(cfg["color_ref"], self.ui.c_text)}
+                )
 
     def _bt_ready(self) -> bool:
         if self.bt.power_on():
@@ -137,7 +139,7 @@ class DroidToolbox:
 
     def _reset_bluetooth_adapter(self):
         if self.conn_mgr.is_connecting or self.conn_mgr.is_connected:
-                    return
+            return
         self.scan_mgr.stop_scan()
         self.beacon_mgr.stop()
 
@@ -158,7 +160,7 @@ class DroidToolbox:
         self.current_view = target
         self.submenu = None
         self.idx = 0
-        
+
         if target == "scan":
             self.scan_mgr.start_scan()
         elif target == "beacon":
@@ -193,9 +195,9 @@ class DroidToolbox:
         current_idx = max(0, min(current_idx, len(items) - 1))
         start_view = max(0, current_idx - (scroll_limit - 1))
 
-        for i, item in enumerate(items[start_view:start_view + scroll_limit]):
+        for i, item in enumerate(items[start_view : start_view + scroll_limit]):
             actual_idx = start_view + i
-            sel = (actual_idx == current_idx)
+            sel = actual_idx == current_idx
             y_pos = start_y + i * 30
 
             if isinstance(item, tuple):
@@ -203,17 +205,17 @@ class DroidToolbox:
                 display_name = data.get("nickname") or data.get("personality") or "Droid"
                 profile_name = data.get("controller_profile", "R-Arcade")
                 label = f"{display_name} :: Profile: {profile_name}"
-            
+
             elif isinstance(item, dict):
                 mac = item.get("mac", "??:??")
                 identity = item.get("identity", "Unknown")
                 personality = item.get("personality", "")
-                
+
                 if personality:
                     label = f"[{personality}] {identity} ({mac[-5:]})"
                 else:
                     label = f"{identity} ({mac[-5:]})"
-            
+
             else:
                 label = str(item)
 
@@ -223,14 +225,14 @@ class DroidToolbox:
                 self.ui.screen_width // 2,
                 28,
                 sel,
-                color=self.ui.c_text if sel else self.ui.c_header_bg
+                color=self.ui.c_text if sel else self.ui.c_header_bg,
             )
 
         if self.current_view == "main" and self.submenu is None:
             self.ui.draw_image(self.wireframe)
 
         return start_view
-        
+
     def _get_active_status(self, default_msg: str) -> str:
         if self.last_progress_msg:
             elapsed = time.time() - self.last_progress_time
@@ -253,17 +255,28 @@ class DroidToolbox:
         self.ui.draw_header(UI_STRINGS["MAIN_HEADER"])
         status = self._get_active_status(UI_STRINGS["MAIN_FOOTER"])
         self.ui.draw_status_footer(status)
-        menu_items = [UI_STRINGS["MAIN_SCAN"], UI_STRINGS["MAIN_BEACON"], UI_STRINGS["MAIN_CONNECT"], UI_STRINGS["MAIN_OPTIONS"], UI_STRINGS["MAIN_EXIT"]]
-        
+        menu_items = [
+            UI_STRINGS["MAIN_SCAN"],
+            UI_STRINGS["MAIN_BEACON"],
+            UI_STRINGS["MAIN_CONNECT"],
+            UI_STRINGS["MAIN_OPTIONS"],
+            UI_STRINGS["MAIN_EXIT"],
+        ]
+
         self._render_menu_list(menu_items, self.main_idx)
 
         self._set_buttons("SELECT", "EXIT")
         self.ui.draw_buttons()
 
     def _update_main(self):
-        menu_items = [UI_STRINGS["MAIN_SCAN"], UI_STRINGS["MAIN_BEACON"], 
-                          UI_STRINGS["MAIN_CONNECT"], UI_STRINGS["MAIN_OPTIONS"], UI_STRINGS["MAIN_EXIT"]]
-            
+        menu_items = [
+            UI_STRINGS["MAIN_SCAN"],
+            UI_STRINGS["MAIN_BEACON"],
+            UI_STRINGS["MAIN_CONNECT"],
+            UI_STRINGS["MAIN_OPTIONS"],
+            UI_STRINGS["MAIN_EXIT"],
+        ]
+
         self.main_idx = self.input.ui_handle_navigation(self.main_idx, 1, len(menu_items))
 
         if self.input.ui_key("A"):
@@ -279,10 +292,7 @@ class DroidToolbox:
         category = None
         if not self.options_selection:
             header = UI_STRINGS["OPTIONS_HEADER"]
-            items = [
-                UI_STRINGS["OPTIONS_THEME"],
-                UI_STRINGS["OPTIONS_MAPPINGS"]
-            ]
+            items = [UI_STRINGS["OPTIONS_THEME"], UI_STRINGS["OPTIONS_MAPPINGS"]]
         else:
             category = self.options_selection[0]
             header = f"--- {category.upper()} ---"
@@ -298,7 +308,7 @@ class DroidToolbox:
         self.ui.draw_header(header)
         status = self._get_active_status(UI_STRINGS["MAIN_FOOTER"])
         self.ui.draw_status_footer(status)
-        
+
         self._render_menu_list(items, self.options_idx)
         self._set_buttons("SELECT", "BACK")
         self.ui.draw_buttons()
@@ -327,7 +337,10 @@ class DroidToolbox:
                     self.ui.apply_theme(selected)
 
                 elif category == UI_STRINGS["OPTIONS_MAPPINGS"]:
-                    if not hasattr(self, "_selected_favorite_for_profile") or self._selected_favorite_for_profile is None:
+                    if (
+                        not hasattr(self, "_selected_favorite_for_profile")
+                        or self._selected_favorite_for_profile is None
+                    ):
                         # Pick favorite
                         if isinstance(selected, tuple):
                             mac, _ = selected
@@ -377,12 +390,12 @@ class DroidToolbox:
 
         if self.scan_mgr.scanning:
             self.ui.spin()
-            status_msg = UI_STRINGS['SCAN_MSG']
+            status_msg = UI_STRINGS["SCAN_MSG"]
         elif self.scan_mgr.error:
             status_msg = self.scan_mgr.error
         else:
             status_msg = UI_STRINGS["SCAN_PROMPT"] if items else UI_STRINGS["SCAN_NONE"]
-        
+
         # Apply the helper here
         status = self._get_active_status(status_msg)
         self.ui.draw_status_footer(status)
@@ -416,11 +429,7 @@ class DroidToolbox:
             elif self.input.ui_key("A") and self._bt_ready():
                 self._show_progress(UI_STRINGS["CONN_CONNECTING"].format(name=nickname))
                 # Launch connection in background to prevent UI stutter
-                threading.Thread(
-                    target=self.conn_mgr.connect_droid,
-                    args=(mac, nickname),
-                    daemon=True
-                ).start()
+                threading.Thread(target=self.conn_mgr.connect_droid, args=(mac, nickname), daemon=True).start()
 
         if self.input.ui_key("X"):
             self.scan_mgr.start_scan()
@@ -445,11 +454,11 @@ class DroidToolbox:
             header = UI_STRINGS["BEACON_HEADER_DROIDS"].format(faction=faction.upper())
 
         self.ui.draw_header(header)
-        
+
         status_msg = UI_STRINGS["BEACON_FOOTER"].format(status=self.beacon_mgr.current_active)
         status = self._get_active_status(status_msg)
         self.ui.draw_status_footer(status)
-            
+
         self._render_menu_list(items, self.beacon_idx)
         self._set_buttons("SELECT", "BACK", "STOP")
         self.ui.draw_buttons()
@@ -495,7 +504,7 @@ class DroidToolbox:
     # ----------------------------------------------------------------------
     def _render_connect(self, on_select=None):
         """
-        Renders the favorites list. 
+        Renders the favorites list.
         on_select: callable(mac:str, data:dict) -> None
                    Called when user presses A on a favorite.
                    Defaults to connecting to droid.
@@ -508,10 +517,7 @@ class DroidToolbox:
             status_msg = UI_STRINGS["FAVORITES_EMPTY"]
         else:
             status_msg = UI_STRINGS["FAVORITES_PROMPT"]
-            self._render_menu_list(
-                fav_items, 
-                self.connect_idx
-            )
+            self._render_menu_list(fav_items, self.connect_idx)
 
         status = self._get_active_status(status_msg)
         self.ui.draw_status_footer(status)
@@ -556,11 +562,7 @@ class DroidToolbox:
         if self.input.ui_key("A") and self._bt_ready():
             name = data.get("nickname", "Droid")
             self._show_progress(UI_STRINGS["CONN_CONNECTING"].format(name=name))
-            threading.Thread(
-                target=self.conn_mgr.connect_droid,
-                args=(mac, name),
-                daemon=True
-            ).start()
+            threading.Thread(target=self.conn_mgr.connect_droid, args=(mac, name), daemon=True).start()
 
     # ----------------------------------------------------------------------
     # Keyboard (Rename a Favorite)
@@ -592,17 +594,17 @@ class DroidToolbox:
             UI_STRINGS["CONNECTED_PLAY_AUDIO"],
             UI_STRINGS["CONNECTED_RUN_SCRIPT"],
             UI_STRINGS["CONNECTED_REMOTE_CONTROL"],
-            UI_STRINGS["CONNECTED_DISCONNECT"]
+            UI_STRINGS["CONNECTED_DISCONNECT"],
         ]
         self._render_menu_list(options, self.connected_idx)
-        
+
         self._set_buttons("SELECT", "BACK")
         self.ui.draw_buttons()
         self.ui.draw_status_footer(UI_STRINGS["CONNECTED_FOOTER"])
 
     def _update_connected(self):
         self.connected_idx = self.input.ui_handle_navigation(self.connected_idx, 1, 4)
-        
+
         if self.input.ui_key("B"):
             self._handle_disconnect()
 
@@ -618,16 +620,14 @@ class DroidToolbox:
     def _handle_disconnect(self):
         print(f"[CONN] Initiating disconnect from: {self.conn_mgr.active_name}")
         self.conn_mgr.is_connecting = False
-        
+
         if self.conn_mgr.is_connected and self.conn_mgr.conn:
+
             def perform_disconnect():
                 try:
                     loop = self.conn_mgr.conn.loop
                     if loop and loop.is_running():
-                        future = asyncio.run_coroutine_threadsafe(
-                            self.conn_mgr.conn.disconnect(), 
-                            loop
-                        )
+                        future = asyncio.run_coroutine_threadsafe(self.conn_mgr.conn.disconnect(), loop)
                         future.result(timeout=2.0)
                 except Exception as e:
                     print(f"Disconnect error: {e}")
@@ -667,14 +667,16 @@ class DroidToolbox:
         groups = self._audio_groups()
         if self.audio_group_selected is None:
             self.audio_group_idx = self.input.ui_handle_navigation(self.audio_group_idx, 1, len(groups))
-            if self.input.ui_key("B"): self.submenu = None
+            if self.input.ui_key("B"):
+                self.submenu = None
             elif self.input.ui_key("A"):
                 self.audio_group_selected = groups[self.audio_group_idx][0]
                 self.audio_clip_idx = 0
         else:
             clips = dict(groups)[self.audio_group_selected]
             self.audio_clip_idx = self.input.ui_handle_navigation(self.audio_clip_idx, 1, clips)
-            if self.input.ui_key("B"): self.audio_group_selected = None
+            if self.input.ui_key("B"):
+                self.audio_group_selected = None
             elif self.input.ui_key("A"):
                 self.conn_mgr.run_action(f"G{self.audio_group_selected}C{self.audio_clip_idx}", "Audio")
 
@@ -701,7 +703,8 @@ class DroidToolbox:
     def _update_script_menu(self):
         scripts = self._scripts()
         self.script_idx = self.input.ui_handle_navigation(self.script_idx, 1, len(scripts))
-        if self.input.ui_key("B"): self.submenu = None
+        if self.input.ui_key("B"):
+            self.submenu = None
         elif self.input.ui_key("A"):
             self.conn_mgr.run_action(f"Script {scripts[self.script_idx]}", "Scripts")
 
@@ -734,7 +737,7 @@ class DroidToolbox:
 
     def _draw_controller_telemetry(self):
         self.input.update_smoothing()
-        
+
         hints = self.remote.get_hints(self.active_profile)
 
         lx = self.input.get_axis_float("DX")
@@ -757,7 +760,7 @@ class DroidToolbox:
 
         l_hint = f"{hints.get('DX', '')}/{hints.get('DY', '')}".strip("/")
         self.ui.draw_joystick_monitor((start_x, base_y), rad, lx, ly, l_hint or "L")
-        
+
         r_hint = f"{hints.get('RX', '')}/{hints.get('RY', '')}".strip("/")
         self.ui.draw_joystick_monitor((start_x + spacing, base_y), rad, rx, ry, r_hint or "R")
 
@@ -766,16 +769,12 @@ class DroidToolbox:
             trigger_gap = 100
             trigger_base_x = start_x + spacing + 100
             t_hint = hints.get("R2/L2", hints.get("L2", "Throttle"))
-            
+
             self.ui.draw_trigger_gauge(
-                (trigger_base_x, base_y - (trigger_h // 2)), 
-                (trigger_w, trigger_h), 
-                l2, f"L2: {t_hint}"
+                (trigger_base_x, base_y - (trigger_h // 2)), (trigger_w, trigger_h), l2, f"L2: {t_hint}"
             )
             self.ui.draw_trigger_gauge(
-                (trigger_base_x + trigger_gap, base_y - (trigger_h // 2)), 
-                (trigger_w, trigger_h), 
-                r2, f"R2: {t_hint}"
+                (trigger_base_x + trigger_gap, base_y - (trigger_h // 2)), (trigger_w, trigger_h), r2, f"R2: {t_hint}"
             )
 
     def start(self):
@@ -810,8 +809,10 @@ class DroidToolbox:
         target = self.submenu if self.submenu else self.current_view
         render, update_func = self.view_map.get(target, (None, None))
 
-        if render: render()
-        if update_func: update_func()
+        if render:
+            render()
+        if update_func:
+            update_func()
 
     def cleanup(self) -> None:
         self.running = False

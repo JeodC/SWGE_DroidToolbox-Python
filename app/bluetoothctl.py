@@ -13,8 +13,10 @@ import signal
 
 CMD_TIMEOUT = 5.0
 
+
 class BluetoothCtlError(RuntimeError):
     pass
+
 
 def bluez_running() -> bool:
     for pid in os.listdir("/proc"):
@@ -28,13 +30,14 @@ def bluez_running() -> bool:
             continue
     return False
 
+
 class BluetoothCtl:
     def __init__(self):
         self.proc = None
         self._cmd_queue = queue.Queue()
         self._stop_event = threading.Event()
         self._start_process()
-        
+
         # Start a dedicated thread to write to stdin
         self._writer_thread = threading.Thread(target=self._writer, daemon=True)
         self._writer_thread.start()
@@ -56,9 +59,7 @@ class BluetoothCtl:
         )
 
         self._stop_event.clear()
-        self._reader_thread = threading.Thread(
-            target=self._reader, daemon=True
-        )
+        self._reader_thread = threading.Thread(target=self._reader, daemon=True)
         self._reader_thread.start()
 
         self._send("power on")
@@ -169,7 +170,7 @@ class BluetoothCtl:
         payload = f"{mfg_id}:{mfg_data}"
         if payload == self.current_mfg_payload:
             return
-    
+
         self._send("advertise off", delay=0.1)
         self._send("menu advertise")
         self._send("clear")

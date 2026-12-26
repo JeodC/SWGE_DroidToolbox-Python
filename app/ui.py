@@ -19,6 +19,7 @@ import sdl2.sdlimage as img
 
 from dicts import UI_THEMES
 
+
 def resource_path(*parts):
     """Return the absolute path to a resource, works for PyInstaller and dev."""
     if getattr(sys, "_MEIPASS", None):
@@ -29,13 +30,15 @@ def resource_path(*parts):
         base = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(base, *parts)
 
-FONT_PATH = resource_path( "res", "BatuuanHighGalacticBody.otf")
+
+FONT_PATH = resource_path("res", "BatuuanHighGalacticBody.otf")
 FONT_SIZE = 12
 HEADER_HEIGHT = 25
 FOOTER_HEIGHT = 20
 BUTTON_AREA_HEIGHT = 50
 MAX_TEXTURE_CACHE = 48
 MAX_TEXT_CACHE = 256
+
 
 # ----------------------------------------------------------------------
 # UserInterface
@@ -94,7 +97,7 @@ class UserInterface:
             sdl2.SDL_PIXELFORMAT_RGBA8888,
             sdl2.SDL_TEXTUREACCESS_TARGET,
             self.screen_width,
-            self.screen_height
+            self.screen_height,
         )
         if not self.screen_texture:
             raise RuntimeError("Failed to create render target texture")
@@ -119,14 +122,14 @@ class UserInterface:
         # LRU texture caches: path -> texture, (text, color) -> (texture, w, h)
         self.texture_cache = collections.OrderedDict()
         self._text_cache = collections.OrderedDict()
-        
+
         # Animated spinner
         self.spinner = cycle([90, 45, 0, 135])  # degrees; the font doesn't have | or \
         self.spinner_speed = 0.12
         self.last_spinner = 0.0
         self.spinner_angle = 90
         self.spinner_visible = False
-        
+
         # Finalize init
         self.draw_clear()
         self._initialized = True
@@ -139,7 +142,8 @@ class UserInterface:
             b"Droid Toolbox",
             sdl2.SDL_WINDOWPOS_UNDEFINED,
             sdl2.SDL_WINDOWPOS_UNDEFINED,
-            0, 0,
+            0,
+            0,
             sdl2.SDL_WINDOW_FULLSCREEN_DESKTOP | sdl2.SDL_WINDOW_SHOWN,
         )
         if not window:
@@ -147,9 +151,7 @@ class UserInterface:
         return window
 
     def _create_renderer(self):
-        renderer = sdl2.SDL_CreateRenderer(
-            self.window, -1, sdl2.SDL_RENDERER_ACCELERATED
-        )
+        renderer = sdl2.SDL_CreateRenderer(self.window, -1, sdl2.SDL_RENDERER_ACCELERATED)
         if not renderer:
             raise RuntimeError(f"SDL_CreateRenderer failed: {sdl2.SDL_GetError().decode()}")
         sdl2.SDL_SetHint(sdl2.SDL_HINT_RENDER_SCALE_QUALITY, b"0")
@@ -303,23 +305,21 @@ class UserInterface:
     def draw_circle(self, center: Tuple[int, int], radius: int, fill: Optional[sdl2.SDL_Color] = None):
         if not fill:
             return
-            
+
         sdl2.SDL_SetRenderDrawColor(self.renderer, fill.r, fill.g, fill.b, fill.a)
-        
+
         r2 = radius * radius
         for dy in range(-radius, radius + 1):
-            dx = int((r2 - dy * dy)**0.5)
+            dx = int((r2 - dy * dy) ** 0.5)
             sdl2.SDL_RenderDrawLine(
-                self.renderer,
-                int(center[0] - dx), int(center[1] + dy),
-                int(center[0] + dx), int(center[1] + dy)
+                self.renderer, int(center[0] - dx), int(center[1] + dy), int(center[0] + dx), int(center[1] + dy)
             )
 
     # ------------------------------------------------------------------
     # UI Components
     # ------------------------------------------------------------------
     def spin(self):
-        """ Shows and animates the spinner in draw_status_footer this frame """
+        """Shows and animates the spinner in draw_status_footer this frame"""
         self.spinner_visible = True
         now = time.time()
         if now - self.last_spinner >= self.spinner_speed:
@@ -333,75 +333,80 @@ class UserInterface:
         for ox, oy in ((0, 0), (1, 0), (0, 1)):  # 2 px thick at any angle
             sdl2.SDL_RenderDrawLine(self.renderer, cx - dx + ox, cy + dy + oy, cx + dx + ox, cy - dy + oy)
 
-    def row_list(self, text: str, pos: Tuple[float, float], width: int, height: int,
-        selected: bool = False, fill: Optional[sdl2.SDL_Color] = None,
-        color: Optional[sdl2.SDL_Color] = None, highlight: bool = False):
-            
-            ix, iy = int(pos[0]), int(pos[1])
-            
-            # Resolve defaults from instance colors
-            if color is None: color = self.c_text
-            if fill is None: fill = self.c_row_bg
+    def row_list(
+        self,
+        text: str,
+        pos: Tuple[float, float],
+        width: int,
+        height: int,
+        selected: bool = False,
+        fill: Optional[sdl2.SDL_Color] = None,
+        color: Optional[sdl2.SDL_Color] = None,
+        highlight: bool = False,
+    ):
 
-            if highlight and not selected:
-                # Hardcoded gold for highlight
-                bg = sdl2.SDL_Color(211, 185, 72, 255) 
+        ix, iy = int(pos[0]), int(pos[1])
+
+        # Resolve defaults from instance colors
+        if color is None:
+            color = self.c_text
+        if fill is None:
+            fill = self.c_row_bg
+
+        if highlight and not selected:
+            # Hardcoded gold for highlight
+            bg = sdl2.SDL_Color(211, 185, 72, 255)
+        else:
+            bg = self.c_row_sel if selected else fill
+
+        self.draw_rectangle((ix, iy, width, height), fill=bg)
+
+        clip_rect = sdl2.SDL_Rect(ix, iy, width, height)
+        sdl2.SDL_RenderSetClipRect(self.renderer, clip_rect)
+
+        text_w = self.get_text_width(text)
+        padding_left = 12
+        render_y = iy + 8
+
+        if text_w <= width - 20:
+            self.draw_text((ix + padding_left, render_y), text, color)
+        else:
+            state = self._row_scroll_state.get(text, {"offset": 0, "direction": 1, "timer": self._scroll_start_delay})
+
+            if state["timer"] > 0:
+                state["timer"] -= 1
             else:
-                bg = self.c_row_sel if selected else fill
+                state["offset"] += state["direction"] * self._scroll_speed
+                max_offset = text_w - (width - 20)
 
-            self.draw_rectangle((ix, iy, width, height), fill=bg)
-            
-            clip_rect = sdl2.SDL_Rect(ix, iy, width, height)
-            sdl2.SDL_RenderSetClipRect(self.renderer, clip_rect)
-            
-            text_w = self.get_text_width(text)
-            padding_left = 12
-            render_y = iy + 8
+                if state["offset"] >= max_offset:
+                    state["offset"] = max_offset
+                    state["direction"] = -1
+                    state["timer"] = self._scroll_end_delay
+                elif state["offset"] <= 0:
+                    state["offset"] = 0
+                    state["direction"] = 1
+                    state["timer"] = self._scroll_start_delay
 
-            if text_w <= width - 20:
-                self.draw_text((ix + padding_left, render_y), text, color)
-            else:
-                state = self._row_scroll_state.get(text, {
-                    "offset": 0, 
-                    "direction": 1, 
-                    "timer": self._scroll_start_delay
-                })
-                
-                if state["timer"] > 0:
-                    state["timer"] -= 1
-                else:
-                    state["offset"] += state["direction"] * self._scroll_speed
-                    max_offset = text_w - (width - 20)
-                    
-                    if state["offset"] >= max_offset:
-                        state["offset"] = max_offset
-                        state["direction"] = -1
-                        state["timer"] = self._scroll_end_delay
-                    elif state["offset"] <= 0:
-                        state["offset"] = 0
-                        state["direction"] = 1
-                        state["timer"] = self._scroll_start_delay
-                
-                self._row_scroll_state[text] = state
-                self.draw_text((ix + padding_left - int(state["offset"]), render_y), text, color)
-            
-            sdl2.SDL_RenderSetClipRect(self.renderer, None)
+            self._row_scroll_state[text] = state
+            self.draw_text((ix + padding_left - int(state["offset"]), render_y), text, color)
 
-    def button_circle(self, pos: Tuple[float, float], button: str, label: str,
-                  color: Optional[sdl2.SDL_Color] = None):
-        
+        sdl2.SDL_RenderSetClipRect(self.renderer, None)
+
+    def button_circle(self, pos: Tuple[float, float], button: str, label: str, color: Optional[sdl2.SDL_Color] = None):
+
         circle_color = color if color is not None else self.c_btn_a
-        
+
         radius = 8
         padding = 8
-        
+
         self.draw_circle((int(pos[0]), int(pos[1])), radius, fill=circle_color)
-        
+
         text_y = int(pos[1] - FONT_SIZE // 2)
         text_x = int(pos[0] - (self.get_text_width(button) // 2))
-        
+
         self.draw_text((text_x, text_y), button, self.c_text)
-        
+
         label_x = int(pos[0] + radius + padding)
         self.draw_text((label_x, text_y), label, self.c_text)
 
@@ -418,21 +423,22 @@ class UserInterface:
             return 0
 
     def draw_buttons(self):
-        pos_y = self.screen_height - FOOTER_HEIGHT - BUTTON_AREA_HEIGHT//2
+        pos_y = self.screen_height - FOOTER_HEIGHT - BUTTON_AREA_HEIGHT // 2
         pos_x = 20
         radius = 8
         padding = 10
         for config in getattr(self, "buttons_config", []):
             self.button_circle((pos_x, pos_y), config["key"], config["label"], color=config.get("color"))
             text_width = self.get_text_width(config["label"])
-            total_width = radius*2 + padding + text_width
+            total_width = radius * 2 + padding + text_width
             pos_x += total_width + padding
 
-    def draw_status_footer(self, text_line_1: str = "", text_line_2: str = "",
-                           color: Optional[sdl2.SDL_Color] = None, **kwargs):
+    def draw_status_footer(
+        self, text_line_1: str = "", text_line_2: str = "", color: Optional[sdl2.SDL_Color] = None, **kwargs
+    ):
         if color is None:
             color = self.c_text
-            
+
         y = self.screen_height - FOOTER_HEIGHT
         self.draw_rectangle((0, y, self.screen_width, FOOTER_HEIGHT), fill=self.c_footer_bg)
         self.draw_text((10, y + 3), text_line_1, color)
@@ -444,15 +450,15 @@ class UserInterface:
     def draw_header(self, title: str, color: Optional[sdl2.SDL_Color] = None):
         if color is None:
             color = self.c_text
-            
+
         self.draw_rectangle((0, 0, self.screen_width, HEADER_HEIGHT), fill=self.c_header_bg)
-        self.draw_text((self.screen_width // 2 - self.get_text_width(title)//2, 8), title, color)
+        self.draw_text((self.screen_width // 2 - self.get_text_width(title) // 2, 8), title, color)
 
     def apply_theme(self, theme_name):
         theme = UI_THEMES.get(theme_name, UI_THEMES["ARTOO"])
         for key, rgba in theme.items():
             setattr(self, f"c_{key}", sdl2.SDL_Color(*rgba))
-        
+
         self.c_row_sel = self.c_btn_a
 
     # ------------------------------------------------------------------
@@ -472,12 +478,7 @@ class UserInterface:
                 pass
         self.texture_cache[path] = texture
 
-    def draw_image(
-        self,
-        name: str,
-        max_w: int = 260,
-        max_h: int = 400
-    ) -> None:
+    def draw_image(self, name: str, max_w: int = 260, max_h: int = 400) -> None:
         path = resource_path("res", f"{name}.png")
         texture = self.texture_cache.get(path)
 
@@ -497,9 +498,7 @@ class UserInterface:
         # Query texture size
         w = ctypes.c_int()
         h = ctypes.c_int()
-        if sdl2.SDL_QueryTexture(
-            texture, None, None, ctypes.byref(w), ctypes.byref(h)
-        ) != 0:
+        if sdl2.SDL_QueryTexture(texture, None, None, ctypes.byref(w), ctypes.byref(h)) != 0:
             return
 
         tex_w, tex_h = w.value, h.value
@@ -523,13 +522,10 @@ class UserInterface:
 
         dst = sdl2.SDL_Rect(x, y, draw_w, draw_h)
         sdl2.SDL_RenderCopy(self.renderer, texture, None, dst)
-        
+
     def draw_joystick_monitor(self, pos: Tuple[int, int], radius: int, x_val: float, y_val: float, label: str):
-        self.draw_rectangle_outline(
-            (pos[0] - radius, pos[1] - radius, radius * 2, radius * 2), 
-            self.c_row_bg
-        )
-        
+        self.draw_rectangle_outline((pos[0] - radius, pos[1] - radius, radius * 2, radius * 2), self.c_row_bg)
+
         self.draw_circle(pos, radius, fill=sdl2.SDL_Color(30, 30, 30, 255))
         knob_x = pos[0] + int(x_val * (radius - 5))
         knob_y = pos[1] + int(y_val * (radius - 5))
@@ -537,17 +533,17 @@ class UserInterface:
         self.draw_circle((knob_x, knob_y), knob_radius, fill=self.c_btn_x)
         label_x = pos[0] - (self.get_text_width(label) // 2)
         self.draw_text((label_x, pos[1] + radius + 5), label)
-        
+
     def draw_trigger_gauge(self, pos: Tuple[int, int], size: Tuple[int, int], value: float, label: str):
         x, y = pos
         w, h = size
-        
+
         self.draw_rectangle((x, y, w, h), fill=sdl2.SDL_Color(30, 30, 30, 255))
         self.draw_rectangle_outline((x, y, w, h), self.c_row_bg)
-        
+
         fill_h = int(h * value)
         if fill_h > 0:
             self.draw_rectangle((x + 1, y + h - fill_h + 1, w - 2, fill_h - 2), fill=self.c_btn_a)
-            
+
         tw = self.get_text_width(label)
         self.draw_text((x + (w // 2) - (tw // 2), y + h + 4), label)
