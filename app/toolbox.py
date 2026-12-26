@@ -132,7 +132,6 @@ class DroidToolbox:
                     return
         self.scan_mgr.stop_scan()
         self.beacon_mgr.stop()
-        time.sleep(0.3)
 
     def _monitor_input(self) -> None:
         while self.running:
@@ -476,8 +475,6 @@ class DroidToolbox:
                 self._start_beacon(selected)
 
     def _start_beacon(self, selected_name):
-        time.sleep(0.1)
-
         if self.beacon_selection[0] == "Location Beacons":
             loc_id = next(k for k, v in LOCATIONS.items() if v[1] == selected_name)
             self.beacon_mgr.start_location(loc_id, selected_name)
