@@ -169,6 +169,7 @@ class DroidToolbox:
         self.connected_idx = 0
         self.audio_group_idx = 0
         self.audio_clip_idx = 0
+        self.audio_group_selected = None
         self.script_idx = 0
         if show_msg:
             self._show_progress(show_msg)
@@ -606,15 +607,21 @@ class DroidToolbox:
     # ----------------------------------------------------------------------
     # Audio Menu
     # ----------------------------------------------------------------------
+    def _audio_groups(self):
+        """(group, clips) for each group the droid has audio in; groups count from 0"""
+        counts = self.conn_mgr.audio_clips or (8,) * len(AUDIO_GROUPS)
+        return [(group, clips) for group, clips in enumerate(counts) if clips]
+
     def _render_audio_menu(self):
         self.ui.draw_header(UI_STRINGS["AUDIO_HEADER"])
-        
+        groups = self._audio_groups()
+
         if self.audio_group_selected is None:
-            items = [f"G{k}: {v}" for k, v in AUDIO_GROUPS.items()]
+            items = [f"G{group + 1}: {AUDIO_GROUPS[group + 1]}" for group, _ in groups]
             idx = self.audio_group_idx
             self.ui.draw_status_footer(UI_STRINGS["AUDIO_FOOTER1"])
         else:
-            items = [f"Clip {i + 1}" for i in range(8)]
+            items = [f"Clip {i + 1}" for i in range(dict(groups)[self.audio_group_selected])]
             idx = self.audio_clip_idx
             self.ui.draw_status_footer(UI_STRINGS["AUDIO_FOOTER2"])
 
@@ -623,12 +630,16 @@ class DroidToolbox:
         self.ui.draw_buttons()
 
     def _update_audio_menu(self):
+        groups = self._audio_groups()
         if self.audio_group_selected is None:
-            self.audio_group_idx = self.input.ui_handle_navigation(self.audio_group_idx, 1, len(AUDIO_GROUPS))
+            self.audio_group_idx = self.input.ui_handle_navigation(self.audio_group_idx, 1, len(groups))
             if self.input.ui_key("B"): self.submenu = None
-            elif self.input.ui_key("A"): self.audio_group_selected = self.audio_group_idx
+            elif self.input.ui_key("A"):
+                self.audio_group_selected = groups[self.audio_group_idx][0]
+                self.audio_clip_idx = 0
         else:
-            self.audio_clip_idx = self.input.ui_handle_navigation(self.audio_clip_idx, 1, 8)
+            clips = dict(groups)[self.audio_group_selected]
+            self.audio_clip_idx = self.input.ui_handle_navigation(self.audio_clip_idx, 1, clips)
             if self.input.ui_key("B"): self.audio_group_selected = None
             elif self.input.ui_key("A"):
                 self.conn_mgr.run_action(f"G{self.audio_group_selected}C{self.audio_clip_idx}", "Audio")

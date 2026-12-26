@@ -170,7 +170,7 @@ CONTROLLER_PROFILES = {
 # DROID AUDIO GROUPS
 # - Named for the park locations where the audio is typically heard naturally
 # - Audio clips are stacked sequentially within these groups
-# - Clips range from 1-7
+# - Clip counts depend on the personality chip, see AUDIO_CLIPS
 AUDIO_GROUPS = {
     1: "Marketplace",
     2: "Droid Depot",
@@ -185,6 +185,31 @@ AUDIO_GROUPS = {
     11: "Accessory: Blaster",
     12: "Accessory: Thruster"
 }
+
+# CLIPS PER AUDIO GROUP
+# - Clip counts for groups 1-12, keyed by the personality chip ID droids advertise
+# - From "Counts of Audio Clips by Group for Each Personality Chip" in the spreadsheet above
+# - A-LT (0x0F) hasn't been counted
+AUDIO_CLIPS = {
+    0x01: (4, 4, 3, 1, 1, 4, 5, 1, 1, 0, 2, 2),   # R-Series (Default)
+    0x02: (5, 3, 3, 1, 1, 5, 5, 1, 0, 0, 0, 0),   # BB-Series (Default)
+    0x03: (5, 5, 5, 1, 1, 5, 3, 1, 1, 0, 2, 2),   # Blue
+    0x04: (4, 5, 5, 1, 1, 3, 5, 1, 1, 0, 2, 2),   # Gray
+    0x05: (5, 5, 5, 1, 1, 3, 3, 1, 1, 0, 2, 2),   # Red
+    0x06: (5, 5, 5, 1, 1, 3, 3, 1, 1, 0, 2, 2),   # Orange
+    0x07: (4, 4, 5, 1, 1, 4, 5, 1, 1, 0, 2, 2),   # Purple
+    0x08: (3, 6, 5, 1, 1, 5, 3, 1, 1, 0, 2, 2),   # Black
+    0x09: (5, 5, 5, 1, 1, 5, 5, 1, 1, 0, 2, 2),   # Cyan (CB-23) / Red 2
+    0x0A: (4, 5, 5, 1, 1, 5, 5, 1, 1, 0, 2, 2),   # Yellow
+    0x0B: (6, 13, 5, 1, 1, 6, 6, 1, 1, 0, 2, 2),  # C1-10P
+    0x0C: (3, 2, 1, 1, 1, 2, 3, 0, 0, 0, 0, 0),   # D-O, which plays group 7 for anything higher
+    0x0D: (4, 4, 4, 1, 1, 4, 5, 1, 1, 0, 2, 2),   # Blue 2
+    0x0E: (5, 6, 6, 1, 1, 5, 5, 1, 0, 0, 0, 0),   # BD-1
+    0x10: (4, 5, 4, 1, 1, 4, 5, 1, 0, 0, 2, 2),   # White (Drum Kit)
+}
+
+# SPOOK-E (1, 1, 5, 3, 5, 5, 4) and R2-H15 (1, 1, 4, 6, 4, 5, 6) both advertise chip 0x01 as Resistance
+AUDIO_CLIPS_RESISTANCE_01 = (1, 1, 5, 6, 5, 5, 6, 0, 0, 0, 0, 0)
 
 # UI STRINGS
 # - These will eventually be loaded from language json files

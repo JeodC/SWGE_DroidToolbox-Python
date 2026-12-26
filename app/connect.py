@@ -12,7 +12,29 @@ import threading
 import time
 
 from bleak import BleakClient, BleakScanner
-from dicts import CHARACTERISTICS, COMMANDS, AUDIO_GROUPS
+from dicts import (
+    CHARACTERISTICS,
+    COMMANDS,
+    AUDIO_GROUPS,
+    AUDIO_CLIPS,
+    AUDIO_CLIPS_RESISTANCE_01,
+    BEACON_PROTOCOL,
+    BEACON_TYPE,
+    FACTIONS,
+)
+
+def droid_identity(mfg_data):
+    """(affiliation ID, personality chip ID) from a droid's advertised data, or None"""
+    # Type, length, header, status, affiliation byte, chip ID
+    if not mfg_data or len(mfg_data) < 6 or mfg_data[0] != BEACON_TYPE["DROID"]:
+        return None
+    return (mfg_data[4] - 0x80) // 2, mfg_data[5]
+
+def audio_clips_for(affiliation, chip):
+    """Clips per audio group on the personality chip, None if unknown"""
+    if chip == 0x01 and affiliation == FACTIONS["Resistance"]:
+        return AUDIO_CLIPS_RESISTANCE_01
+    return AUDIO_CLIPS.get(chip)
 
 # ----------------------------------------------------------------------
 # Droid Connection (Low Level)
@@ -23,7 +45,9 @@ class DroidConnection:
         self.loop = None
         self.lock = asyncio.Lock()
         self._cmd_uuid = CHARACTERISTICS["COMMAND"]["uuid"]
-        
+        self.audio_clips = None
+        self.chip_id = None
+
     @property
     def is_connected(self):
         """Status check for the UI"""
@@ -44,10 +68,25 @@ class DroidConnection:
 
     async def connect(self, mac: str, on_disconnect=None) -> bool:
         print(f"[BLE] Attempting to find device: {mac}")
-        device = await BleakScanner.find_device_by_address(mac, timeout=5.0)
+        advertised = {}
+
+        def match(device, adv):
+            if device.address.upper() != mac.upper():
+                return False
+            advertised["mfg"] = adv.manufacturer_data.get(BEACON_PROTOCOL["MFG_ID"])
+            return True
+
+        device = await BleakScanner.find_device_by_filter(match, timeout=5.0)
         if not device:
             print(f"[BLE] Device {mac} not found in range.")
             return False
+        identity = droid_identity(advertised.get("mfg"))
+        if identity:
+            affiliation, self.chip_id = identity
+            print(f"[BLE] Personality chip 0x{self.chip_id:02X}, affiliation {affiliation}")
+            self.audio_clips = audio_clips_for(affiliation, self.chip_id)
+        else:
+            self.chip_id = self.audio_clips = None
 
         # In Bleak 0.19.x, the callback is passed here
         self.client = BleakClient(device, timeout=10.0, disconnected_callback=on_disconnect)
@@ -106,6 +145,11 @@ class ConnectionManager:
     def is_connected(self):
         """Check if the droid is currently linked"""
         return self.conn.is_connected if self.conn else False
+
+    @property
+    def audio_clips(self):
+        """None if the droid's chip is unknown"""
+        return self.conn.audio_clips
 
     def connect_droid(self, mac, name):
         """Initiates a background thread to handle the asynchronous Bleak connection process"""
@@ -280,7 +324,8 @@ class ConnectionManager:
             return
 
         group = random.randint(1, 3)
-        clip = random.randint(1, 3)
+        clips = self.audio_clips
+        clip = random.randrange(clips[group]) if clips else random.randint(1, 3)
         
         asyncio.run_coroutine_threadsafe(self._play_audio(group, clip), self.conn.loop)
         
