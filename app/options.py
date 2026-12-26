@@ -102,7 +102,6 @@ class OptionsManager:
         mac = mac.upper()
         with self._lock:
             self.favorites.pop(mac, None)
-            self.options_data["controller_profiles"].pop(mac, None)
             self._write_settings()
 
     def get_favorites_dict(self):
