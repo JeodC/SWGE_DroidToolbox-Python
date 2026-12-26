@@ -5,6 +5,7 @@ ui.py - The User Interface
 
 import collections
 import ctypes
+import functools
 import os
 import sys
 import time
@@ -33,6 +34,7 @@ HEADER_HEIGHT = 25
 FOOTER_HEIGHT = 20
 BUTTON_AREA_HEIGHT = 50
 MAX_TEXTURE_CACHE = 48
+MAX_TEXT_CACHE = 256
 
 # ----------------------------------------------------------------------
 # UserInterface
@@ -113,8 +115,9 @@ class UserInterface:
         self._scroll_start_delay = 60
         self._scroll_end_delay = 60
 
-        # LRU texture cache: path -> texture
+        # LRU texture caches: path -> texture, (text, color) -> (texture, w, h)
         self.texture_cache = collections.OrderedDict()
+        self._text_cache = collections.OrderedDict()
         
         # Animated spinner
         self.spinner = cycle(["|", "/", "-", "\\"])
@@ -154,8 +157,6 @@ class UserInterface:
     # Frame management
     # ------------------------------------------------------------------
     def draw_start(self):
-        sdl2.SDL_SetRenderDrawColor(self.renderer, 0, 0, 0, 255)
-        sdl2.SDL_RenderClear(self.renderer)
         sdl2.SDL_SetRenderTarget(self.renderer, self.screen_texture)
         sdl2.SDL_SetRenderDrawColor(self.renderer, 0, 0, 0, 255)
         sdl2.SDL_RenderClear(self.renderer)
@@ -185,6 +186,9 @@ class UserInterface:
             except Exception:
                 pass
         self.texture_cache.clear()
+        for tex, _, _ in self._text_cache.values():
+            sdl2.SDL_DestroyTexture(tex)
+        self._text_cache.clear()
 
         # Destroy render target texture
         try:
@@ -245,34 +249,39 @@ class UserInterface:
         except Exception:
             return None
 
-    def _blit_text(self, surface: Any, x: int, y: int):
-            if surface is None:
-                return
-                
+    def _text_texture(self, text: str, color: sdl2.SDL_Color):
+        """Cached (texture, w, h) for text"""
+        key = (text, color.r, color.g, color.b, color.a)
+        cached = self._text_cache.get(key)
+        if cached:
+            self._text_cache.move_to_end(key)
+            return cached
+        surface = self._render_text(text, color)
+        if not surface:
+            return None
+        try:
             texture = sdl2.SDL_CreateTextureFromSurface(self.renderer, surface)
             if not texture:
-                sdl2.SDL_FreeSurface(surface)
-                return
-
-            w, h = ctypes.c_int(), ctypes.c_int()
-            sdl2.SDL_QueryTexture(texture, None, None, ctypes.byref(w), ctypes.byref(h))
-            dst = sdl2.SDL_Rect(x, y, w.value, h.value)
-            
-            sdl2.SDL_RenderCopy(self.renderer, texture, None, dst)
-            
-            sdl2.SDL_DestroyTexture(texture)
+                return None
+            cached = (texture, surface.contents.w, surface.contents.h)
+        finally:
             sdl2.SDL_FreeSurface(surface)
+        if len(self._text_cache) >= MAX_TEXT_CACHE:
+            sdl2.SDL_DestroyTexture(self._text_cache.popitem(last=False)[1][0])
+        self._text_cache[key] = cached
+        return cached
 
     def draw_text(self, pos: Tuple[int, int], text: str, color: Optional[sdl2.SDL_Color] = None):
         if not text:
             return
-        
+
         if color is None:
             color = self.c_text
-            
-        surface = self._render_text(text, color)
-        if surface:
-            self._blit_text(surface, int(pos[0]), int(pos[1]))
+
+        cached = self._text_texture(text, color)
+        if cached:
+            texture, w, h = cached
+            sdl2.SDL_RenderCopy(self.renderer, texture, None, sdl2.SDL_Rect(int(pos[0]), int(pos[1]), w, h))
 
     # ------------------------------------------------------------------
     # Shapes
@@ -385,6 +394,7 @@ class UserInterface:
         label_x = int(pos[0] + radius + padding)
         self.draw_text((label_x, text_y), label, self.c_text)
 
+    @functools.lru_cache(maxsize=2048)
     def get_text_width(self, text: str) -> int:
         if not getattr(self, "font", None):
             return 0
@@ -455,15 +465,13 @@ class UserInterface:
         max_w: int = 260,
         max_h: int = 400
     ) -> None:
-        sdl2.SDL_SetHint(sdl2.SDL_HINT_RENDER_SCALE_QUALITY, b"2")
-
         path = resource_path("res", f"{name}.png")
-        if not os.path.exists(path):
-            return
-
         texture = self.texture_cache.get(path)
 
         if texture is None:
+            if not os.path.exists(path):
+                return
+            sdl2.SDL_SetHint(sdl2.SDL_HINT_RENDER_SCALE_QUALITY, b"2")
             surface = img.IMG_Load(path.encode())
             if not surface:
                 return
