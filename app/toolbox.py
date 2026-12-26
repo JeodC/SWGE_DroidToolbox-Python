@@ -149,7 +149,7 @@ class DroidToolbox:
                 for ev in sdl2.ext.get_events():
                     self.input.check_event(ev)
                     if ev.type == sdl2.SDL_QUIT:
-                        continue
+                        self.running = False
             except Exception as e:
                 print(f"[INPUT THREAD ERROR] {e}")
                 self.running = False
