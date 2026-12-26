@@ -407,15 +407,14 @@ class DroidToolbox:
                     self.options_mgr.save_favorite(mac, nickname, personality, controller_profile)
                     self._show_progress(UI_STRINGS["FAVORITES_SAVED"])
 
-        elif self.input.ui_key("A"):
-            name = data.get("nickname", "Droid")
-            self._show_progress(UI_STRINGS["CONN_CONNECTING"].format(name=name))
-            # Launch connection in background to prevent UI stutter
-            threading.Thread(
-                target=self.conn_mgr.connect_droid, 
-                args=(mac, name), 
-                daemon=True
-            ).start()
+            elif self.input.ui_key("A") and self._bt_ready():
+                self._show_progress(UI_STRINGS["CONN_CONNECTING"].format(name=nickname))
+                # Launch connection in background to prevent UI stutter
+                threading.Thread(
+                    target=self.conn_mgr.connect_droid,
+                    args=(mac, nickname),
+                    daemon=True
+                ).start()
 
         if self.input.ui_key("X"):
             self.scan_mgr.start_scan()
