@@ -741,7 +741,8 @@ class DroidToolbox:
 
     def update(self):
         # Handle Auto-Transition to Connected View
-        if self.conn_mgr.is_connected and not self.conn_mgr.is_connecting:
+        # A disconnect clears active_mac before the link drops
+        if self.conn_mgr.is_connected and not self.conn_mgr.is_connecting and self.conn_mgr.active_mac:
             # We check if we are NOT in the connected view yet
             if self.current_view != "connected":
                 print(f"[UI] Connection confirmed to {self.conn_mgr.active_name}. Switching views.")
