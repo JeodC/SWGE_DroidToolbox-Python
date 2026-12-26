@@ -144,7 +144,7 @@ class DroidToolbox:
             except Exception as e:
                 print(f"[INPUT THREAD ERROR] {e}")
                 self.running = False
-            time.sleep(0.001)
+            time.sleep(0.005)
 
     def _change_view(self, target: str):
         self._reset_bluetooth_adapter()

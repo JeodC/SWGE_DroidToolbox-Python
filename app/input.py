@@ -59,15 +59,16 @@ class Input:
 
         # Input states
         self._keys_pressed: set[str] = set()
-        self._keys_held: set[str] = set()
-        self._keys_held_start_time: Dict[str, float] = {}
+        self._frame_pressed: set[str] = set()
+        self._next_repeat: Dict[str, float] = {}  # held keys
         self._axis_values: Dict[str, int] = {}
 
         # Containers for smoothed values
         self._trigger_smooth: Dict[str, float] = {"L2": 0.0, "R2": 0.0}
-        
+
         # UI Settings
         self._initial_delay = 0.35
+        self._repeat_interval = 0.07
         self._smoothing_factor = 0.2
 
         # Initialize SDL Controller Subsystem
@@ -101,47 +102,46 @@ class Input:
                 sdl2.SDL_GameControllerAddMappingsFromFile(config_str.encode("utf-8"))
 
     def _add_input_event(self, key_name: str) -> None:
-        """Updates internal sets to mark a key as pressed and held, recording the start time."""
+        """Marks a key as pressed and held, and schedules its first repeat."""
         with self._input_lock:
-            if key_name not in self._keys_held:
-                self._keys_held_start_time[key_name] = time.time()
+            # A stick past the deadzone sends an event per movement
+            if key_name in self._next_repeat:
+                return
             self._keys_pressed.add(key_name)
-            self._keys_held.add(key_name)
+            self._next_repeat[key_name] = time.time() + self._initial_delay
 
     def _remove_input_event(self, key_name: str) -> None:
         """Cleans up internal state when a key is released."""
         with self._input_lock:
-            self._keys_held.discard(key_name)
-            self._keys_held_start_time.pop(key_name, None)
+            self._next_repeat.pop(key_name, None)
 
-    def ui_key(self, key_name: str) -> bool:
-        """Used for menu navigation. Supports auto-repeat and consumes press state."""
+    def ui_key(self, key_name: str, repeat: bool = False) -> bool:
+        """Consumes a press from this frame. With repeat, a held key counts again at the repeat interval."""
         with self._input_lock:
-            is_pressed = key_name in self._keys_pressed
-            self._keys_pressed.discard(key_name)
+            is_pressed = key_name in self._frame_pressed
+            self._frame_pressed.discard(key_name)
 
-            if key_name in self._keys_held and key_name in self._keys_held_start_time:
-                held_time = time.time() - self._keys_held_start_time[key_name]
-                if held_time >= self._initial_delay:
-                    is_pressed = True
+            if repeat and not is_pressed and time.time() >= self._next_repeat.get(key_name, float("inf")):
+                self._next_repeat[key_name] = time.time() + self._repeat_interval
+                is_pressed = True
             return is_pressed
 
     def ui_handle_navigation(self, selected_position: int, items_per_page: int, total_items: int) -> int:
         """Helper to process standard list navigation."""
-        if self.ui_key("DY+"):  # DOWN
+        if self.ui_key("DY+", repeat=True):  # DOWN
             selected_position = (selected_position + 1) % total_items
-        elif self.ui_key("DY-"):  # UP
+        elif self.ui_key("DY-", repeat=True):  # UP
             selected_position = (selected_position - 1) % total_items
-        elif self.ui_key("R1") or self.ui_key("DX+"):  # PAGE DOWN
+        elif self.ui_key("R1", repeat=True) or self.ui_key("DX+", repeat=True):  # PAGE DOWN
             selected_position = min(selected_position + items_per_page, total_items - 1)
-        elif self.ui_key("L1") or self.ui_key("DX-"):  # PAGE UP
+        elif self.ui_key("L1", repeat=True) or self.ui_key("DX-", repeat=True):  # PAGE UP
             selected_position = max(selected_position - items_per_page, 0)
         return selected_position
 
     def drive_is_held(self, key_name: str) -> bool:
         """Used for motor control. Returns True as long as button is held down."""
         with self._input_lock:
-            return key_name in self._keys_held
+            return key_name in self._next_repeat
 
     def drive_get_axis(self, axis_name: str) -> int:
         """Returns raw analog value (-32768 to 32767) for precise steering."""
@@ -196,17 +196,18 @@ class Input:
                 # Only apply digital threshold to Sticks
                 if key_name in ["DX", "DY", "RX", "RY"]:
                     if abs(value) > 10000:
-                        dir_str = "+" if value > 0 else "-"
+                        dir_str, opposite = ("+", "-") if value > 0 else ("-", "+")
+                        self._remove_input_event(f"{key_name}{opposite}")
                         self._add_input_event(f"{key_name}{dir_str}")
                     elif abs(value) < 5000:
                         self._remove_input_event(f"{key_name}+")
                         self._remove_input_event(f"{key_name}-")
         return False
 
-    def clear_ui_states(self) -> None:
-        """Flushes the 'pressed' state buffer to prevent accidental double-inputs on menu changes."""
+    def begin_frame(self) -> None:
+        """Takes the keys pressed since the last frame."""
         with self._input_lock:
-            self._keys_pressed.clear()
+            self._frame_pressed, self._keys_pressed = self._keys_pressed, set()
 
     def cleanup(self) -> None:
         """Safely closes all controller handles and shuts down the SDL joystick subsystem."""

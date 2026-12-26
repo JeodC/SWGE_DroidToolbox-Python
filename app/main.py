@@ -94,10 +94,10 @@ def main() -> None:
         toolbox.start()
 
         while toolbox.running:
+            toolbox.input.begin_frame()
             toolbox.ui.draw_start()
             toolbox.update()
             toolbox.ui.render_to_screen()
-            toolbox.input.clear_ui_states()
             sdl2.SDL_Delay(16)
 
     except KeyboardInterrupt:
