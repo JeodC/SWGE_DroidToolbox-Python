@@ -9,7 +9,8 @@ import subprocess
 import time
 import threading
 
-from dicts import FACTIONS, DROIDS
+from bluetoothctl import CMD_TIMEOUT
+from dicts import FACTIONS, DROIDS, UI_STRINGS
 
 # ----------------------------------------------------------------------
 # DroidScanner (Low Level)
@@ -67,6 +68,7 @@ class ScanManager:
         self.favorites = favorites or {}
         self.scanning = False
         self.scan_results = []
+        self.error = None
         self.progress_callback = progress_callback
 
     def start_scan(self, duration=3.0):
@@ -74,6 +76,7 @@ class ScanManager:
         if self.scanning:
             return
         self.scanning = True
+        self.error = None
         threading.Thread(target=self._scan_thread, args=(duration,), daemon=True).start()
 
     def stop_scan(self):
@@ -82,15 +85,15 @@ class ScanManager:
 
     def _scan_thread(self, duration):
         try:
-            self.bt.power_on()
-            
+            if not self.bt.power_on():
+                self.error = UI_STRINGS["BT_UNAVAILABLE"]
+                return
+
             # Use the built-in timeout flag of bluetoothctl if available
             # This allows the process to exit gracefully rather than being killed
-            subprocess.run(["bluetoothctl", "--timeout", str(int(duration)), "scan", "on"], 
-                           capture_output=True, text=True)
-            
-            raw_devs = subprocess.run(["bluetoothctl", "devices"], 
-                                      capture_output=True, text=True).stdout
+            self.bt.run("--timeout", str(int(duration)), "scan", "on", timeout=duration + CMD_TIMEOUT)
+
+            raw_devs = self.bt.run("devices")
             found_macs = [l.split()[1] for l in raw_devs.splitlines() if "DROID" in l.upper()]
             
             current_favorites = self.favorites or {}
@@ -101,8 +104,7 @@ class ScanManager:
                 
                 # Instead of restarting scan on, just get the info
                 # If the data is missing, the previous scan duration was likely too short
-                info_text = subprocess.run(["bluetoothctl", "info", mac], 
-                                           capture_output=True, text=True).stdout
+                info_text = self.bt.run("info", mac)
                 
                 identity = self.scanner._parse_personality(info_text)
                 
@@ -127,6 +129,9 @@ class ScanManager:
             with self._lock:
                 self.scan_results = temp_results
 
+        except subprocess.TimeoutExpired as e:
+            print(f"Scan Error: {e}")
+            self.error = UI_STRINGS["BT_TIMEOUT"]
         except Exception as e:
             print(f"Scan Error: {e}")
         finally:

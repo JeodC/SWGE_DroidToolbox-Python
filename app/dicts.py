@@ -212,6 +212,9 @@ UI_STRINGS = {
     "SCAN_NONE": "No Droids found",
     "SCAN_PROMPT": "Select a Droid",
     
+    "BT_UNAVAILABLE": "Bluetooth is off. Turn it on in your system settings.",
+    "BT_TIMEOUT": "Bluetooth is not responding",
+    
     "FAVORITES_HEADER": "--- FAVORITE DROIDS ---",
     "FAVORITES_EMPTY": "No droids saved yet",
     "FAVORITES_PROMPT": "Select a Favorite",

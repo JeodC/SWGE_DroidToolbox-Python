@@ -11,14 +11,27 @@ import select
 import os
 import signal
 
+CMD_TIMEOUT = 5.0
+
 class BluetoothCtlError(RuntimeError):
     pass
+
+def bluez_running() -> bool:
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            with open(f"/proc/{pid}/comm") as f:
+                if f.read().strip() == "bluetoothd":
+                    return True
+        except OSError:
+            continue
+    return False
 
 class BluetoothCtl:
     def __init__(self):
         self.proc = None
         self._cmd_queue = queue.Queue()
-        self._queue = queue.Queue(maxsize=500)
         self._stop_event = threading.Event()
         self._start_process()
         
@@ -70,16 +83,6 @@ class BluetoothCtl:
                 pass
         finally:
             self.proc = None
-            
-    def _is_powered(self) -> bool:
-        """Check if Bluetooth is powered."""
-        try:
-            if not self.proc or self.proc.poll() is not None:
-                return False
-            output = self.get_info("")
-            return "Powered: yes" in output
-        except BluetoothCtlError:
-            return False
 
     # ------------------------------------------------------------------
     # Read/Write threads
@@ -96,6 +99,7 @@ class BluetoothCtl:
                 continue
 
     def _reader(self):
+        """Drains bluetoothctl's output, which would block it once the pipe filled"""
         try:
             fd = self.proc.stdout.fileno()
             while not self._stop_event.is_set():
@@ -103,18 +107,8 @@ class BluetoothCtl:
                 if not r:
                     continue
 
-                line = self.proc.stdout.readline()
-                if not line:
+                if not self.proc.stdout.readline():
                     break
-
-                try:
-                    self._queue.put_nowait(line)
-                except queue.Full:
-                    try:
-                        self._queue.get_nowait()
-                        self._queue.put_nowait(line)
-                    except queue.Empty:
-                        pass
         except Exception:
             pass
 
@@ -127,55 +121,46 @@ class BluetoothCtl:
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
-    def power_on(self):
-        """Ensure the adapter is powered. Retry once if needed."""
+    def run(self, *args, timeout: float = CMD_TIMEOUT) -> str:
+        return subprocess.run(["bluetoothctl", *args], capture_output=True, text=True, timeout=timeout).stdout
+
+    def adapter_state(self) -> str:
+        """'on', 'off' or 'missing' (no bluetoothd or no adapter)"""
+        if not bluez_running():
+            return "missing"
         try:
-            print("[BT] Ensuring Bluetooth is powered on...")
-            self._send("power on") 
-            time.sleep(0.1)
-            output = self.get_info("")
-            if "Powered: yes" not in output:
-                print("[BT] Adapter still not powered, retrying...")
-                self._send("power on")
-        except BluetoothCtlError as e:
-            print(f"[BT] Failed to power on: {e}")
+            output = self.run("show")
+        except subprocess.TimeoutExpired:
+            return "missing"
+        if "Powered: yes" in output:
+            return "on"
+        return "off" if "Controller" in output else "missing"
+
+    def power_on(self) -> bool:
+        """Powers the adapter on if needed; False if Bluetooth is unavailable"""
+        state = self.adapter_state()
+        if state == "off":
+            print("[BT] Adapter is off, powering on...")
+            try:
+                print(f"[BT] {self.run('power', 'on').strip()}")
+            except subprocess.TimeoutExpired:
+                pass
+            # A freshly started bluetoothd can take a moment to bring the adapter up
+            for _ in range(10):
+                state = self.adapter_state()
+                if state != "off":
+                    break
+                time.sleep(0.3)
+
+        if state != "on":
+            print(f"[BT] Bluetooth unavailable (adapter {state})")
+        return state == "on"
 
     def start_scanning(self):
         self._send("scan on")
 
     def stop_scanning(self):
         self._send("scan off")
-
-    def get_info(self, mac: str, timeout: float = 1.0) -> str:
-        mac = mac.upper()
-        self._send(f"info {mac}", delay=0.0)
-        print(f"[BT] Fetching info for {mac}...")
-    
-        end = time.monotonic() + timeout
-        output = []
-        found_data = False
-    
-        while time.monotonic() < end:
-            try:
-                line = self._queue.get(timeout=0.1)
-                output.append(line)
-                
-                # Specifically look for the end of the data block we need
-                if "ManufacturerData" in line or "ServiceData" in line:
-                    found_data = True
-                    
-            except queue.Empty:
-                # If we haven't seen any data yet, keep waiting. 
-                # If we already have some data, give it one last short wait for trailing lines.
-                if found_data:
-                    time.sleep(0.1)
-                    break
-                continue
-                
-        if not found_data:
-            print(f"[BT] Warning: get_info timed out for {mac}")
-    
-        return "".join(output)
 
     # ------------------------------------------------------------------
     # Advertising (stable, no clear abuse)

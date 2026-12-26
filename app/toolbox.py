@@ -121,6 +121,12 @@ class DroidToolbox:
                     "color": color_map.get(cfg["color_ref"], self.ui.c_text)
                 })
 
+    def _bt_ready(self) -> bool:
+        if self.bt.power_on():
+            return True
+        self._show_progress(UI_STRINGS["BT_UNAVAILABLE"])
+        return False
+
     def _reset_bluetooth_adapter(self):
         if self.conn_mgr.is_connecting or self.conn_mgr.is_connected:
                     return
@@ -366,6 +372,8 @@ class DroidToolbox:
         if self.scan_mgr.scanning:
             self.ui.spin()
             status_msg = UI_STRINGS['SCAN_MSG']
+        elif self.scan_mgr.error:
+            status_msg = self.scan_mgr.error
         else:
             status_msg = UI_STRINGS["SCAN_PROMPT"] if items else UI_STRINGS["SCAN_NONE"]
         
@@ -464,7 +472,7 @@ class DroidToolbox:
             if not self.beacon_selection:
                 self.beacon_selection.append(selected)
                 self.beacon_idx = 0
-            else:
+            elif self._bt_ready():
                 self._reset_bluetooth_adapter()
                 self._start_beacon(selected)
 
@@ -535,7 +543,7 @@ class DroidToolbox:
             return
 
         # Select favorite
-        if self.input.ui_key("A"):
+        if self.input.ui_key("A") and self._bt_ready():
             name = data.get("nickname", "Droid")
             self._show_progress(UI_STRINGS["CONN_CONNECTING"].format(name=name))
             threading.Thread(
